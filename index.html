@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>たし算デュエル | 30で決着</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2333;
+    --ink-deep:#131A28;
+    --cream:#EDEAE0;
+    --p1:#C9A227;      /* brass */
+    --p1-dim:#8a7220;
+    --p2:#2FA8A0;      /* teal */
+    --p2-dim:#1f6f6a;
+    --alert:#D6553D;
+    --line:rgba(237,234,224,0.14);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--ink-deep);
+    color:var(--cream);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    overscroll-behavior:none;
+    user-select:none;
+  }
+  body{
+    display:flex; flex-direction:column;
+    min-height:100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* ---- Header / title ---- */
+  header{
+    padding:18px 20px 6px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-size:11px; letter-spacing:.28em; color:var(--cream); opacity:.5;
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif;
+    font-weight:800;
+    font-size:22px;
+    margin:4px 0 0;
+    letter-spacing:.04em;
+  }
+  h1 span{ color:var(--p1); }
+
+  /* ---- Tug-of-war rail toward 30 ---- */
+  .rail-wrap{
+    margin:18px 20px 6px;
+    position:relative;
+  }
+  .rail-labels{
+    display:flex; justify-content:space-between;
+    font-size:11px; opacity:.55; margin-bottom:6px;
+    letter-spacing:.08em;
+  }
+  .rail{
+    height:10px; border-radius:6px;
+    background:rgba(237,234,224,0.08);
+    overflow:hidden; position:relative;
+    border:1px solid var(--line);
+  }
+  .rail-fill{
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--p1), var(--p2));
+    transition:width .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .rail-goal{
+    position:absolute; right:-1px; top:-5px;
+    font-size:10px; opacity:.5;
+  }
+
+  /* ---- Odometer total ---- */
+  .counter-stage{
+    flex:0 0 auto;
+    display:flex; justify-content:center; align-items:center;
+    gap:10px;
+    margin:26px 0 8px;
+  }
+  .digit{
+    font-family:'Shippori Mincho', serif;
+    font-weight:800;
+    font-size:64px;
+    line-height:1;
+    width:52px;
+    text-align:center;
+    background:var(--ink);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 0;
+    color:var(--cream);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.25);
+    transition: transform .25s ease, color .25s ease, border-color .25s ease;
+  }
+  .digit.flip{ transform: translateY(-4px); }
+  .plus-of{
+    font-size:13px; opacity:.45; text-align:center; margin-top:4px; letter-spacing:.06em;
+  }
+
+  /* ---- Turn banner ---- */
+  .turn-banner{
+    text-align:center;
+    margin:10px 0 4px;
+    font-size:14px;
+    letter-spacing:.04em;
+    min-height:22px;
+  }
+  .turn-banner b{ font-weight:900; }
+  .turn-banner.p1 b{ color:var(--p1); }
+  .turn-banner.p2 b{ color:var(--p2); }
+
+  /* ---- History strip ---- */
+  .history{
+    display:flex; gap:6px; justify-content:center; flex-wrap:wrap;
+    padding:0 20px; min-height:26px; margin-bottom:6px;
+  }
+  .chip{
+    font-size:11px; padding:3px 8px; border-radius:20px;
+    border:1px solid var(--line); opacity:.75;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.p1{ border-color:var(--p1-dim); color:var(--p1); }
+  .chip.p2{ border-color:var(--p2-dim); color:var(--p2); }
+
+  main{
+    flex:1;
+    display:flex; flex-direction:column; justify-content:flex-end;
+    gap:14px;
+    padding:10px 16px 18px;
+  }
+
+  .panel{
+    border-radius:18px;
+    padding:14px 16px 16px;
+    border:1px solid var(--line);
+    background:var(--ink);
+    opacity:.4;
+    transform: scale(.97);
+    transition: opacity .3s ease, transform .3s ease, box-shadow .3s ease;
+  }
+  .panel.active{
+    opacity:1;
+    transform: scale(1);
+    box-shadow: 0 10px 28px rgba(0,0,0,.35);
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .panel-name{
+    font-weight:900; font-size:15px; letter-spacing:.03em;
+  }
+  .panel.p1 .panel-name{ color:var(--p1); }
+  .panel.p2 .panel-name{ color:var(--p2); }
+  .panel-note{
+    font-size:11px; opacity:.5;
+  }
+  .btn-row{
+    display:flex; gap:10px;
+  }
+  .num-btn{
+    flex:1;
+    font-family:'Shippori Mincho', serif;
+    font-size:30px;
+    font-weight:800;
+    padding:16px 0;
+    border-radius:14px;
+    border:none;
+    background: rgba(237,234,224,0.07);
+    color:var(--cream);
+    transition: background .15s ease, transform .1s ease, color .15s ease;
+  }
+  .panel.p1 .num-btn:active:not(:disabled){ background:var(--p1); color:var(--ink-deep); }
+  .panel.p2 .num-btn:active:not(:disabled){ background:var(--p2); color:var(--ink-deep); }
+  .num-btn:not(:disabled):hover{ background: rgba(237,234,224,0.13); }
+  .num-btn:disabled{
+    opacity:.22;
+    position:relative;
+  }
+  .num-btn:disabled::after{
+    content:"前回";
+    position:absolute; bottom:4px; left:0; right:0;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:9px; font-weight:500; letter-spacing:.1em;
+  }
+
+  /* ---- Win overlay ---- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(19,26,40,0.92);
+    backdrop-filter: blur(6px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px;
+    opacity:0; pointer-events:none;
+    transition: opacity .35s ease;
+    z-index:10;
+    padding:20px;
+    text-align:center;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .overlay .medal{
+    font-family:'Shippori Mincho', serif;
+    font-size:15px; letter-spacing:.3em; opacity:.6; text-transform:uppercase;
+  }
+  .overlay h2{
+    font-family:'Shippori Mincho', serif;
+    font-size:34px; margin:0;
+    font-weight:800;
+  }
+  .overlay h2.p1{ color:var(--p1); }
+  .overlay h2.p2{ color:var(--p2); }
+  .overlay .final{
+    font-size:14px; opacity:.65;
+  }
+  .again-btn{
+    margin-top:8px;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:14px 34px;
+    border-radius:30px;
+    border:1px solid var(--cream);
+    background:transparent;
+    color:var(--cream);
+    letter-spacing:.05em;
+  }
+  .again-btn:active{ background:var(--cream); color:var(--ink-deep); }
+
+  footer{
+    text-align:center; font-size:10px; opacity:.35; padding:6px 0 12px;
+    letter-spacing:.05em;
+  }
+
+  @media (max-height: 680px){
+    .counter-stage{ margin:16px 0 4px; }
+    .digit{ font-size:52px; padding:8px 0; }
+    .num-btn{ padding:13px 0; font-size:26px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">1・2・3を選んで加算 &middot; 先に30到達で勝ち<br>★前回選んだ数字使えません</div>
+  <h1>たし算<span>デュエル</span></h1>
+</header>
+
+<div class="rail-wrap">
+  <div class="rail-labels"><span>0</span><span>30</span></div>
+  <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+</div>
+
+<div class="counter-stage" id="counterStage">
+  <div class="digit" id="d100">&nbsp;</div>
+  <div class="digit" id="d10">0</div>
+  <div class="digit" id="d1">0</div>
+</div>
+<div class="plus-of" id="plusOf">合計</div>
+
+<div class="turn-banner p1" id="turnBanner"><b>プレイヤー1</b> の番です</div>
+
+<div class="history" id="history"></div>
+
+<main>
+  <div class="panel p1" id="panel1">
+    <div class="panel-head">
+      <div class="panel-name">プレイヤー 1</div>
+      <div class="panel-note" id="note1">前回選択：なし</div>
+    </div>
+    <div class="btn-row">
+      <button class="num-btn" data-player="1" data-num="1">1</button>
+      <button class="num-btn" data-player="1" data-num="2">2</button>
+      <button class="num-btn" data-player="1" data-num="3">3</button>
+    </div>
+  </div>
+
+  <div class="panel p2" id="panel2">
+    <div class="panel-head">
+      <div class="panel-name">プレイヤー 2</div>
+      <div class="panel-note" id="note2">前回選択：なし</div>
+    </div>
+    <div class="btn-row">
+      <button class="num-btn" data-player="2" data-num="1">1</button>
+      <button class="num-btn" data-player="2" data-num="2">2</button>
+      <button class="num-btn" data-player="2" data-num="3">3</button>
+    </div>
+  </div>
+</main>
+
+<footer>同じ端末を回して交互にタップしてください</footer>
+
+<div class="overlay" id="overlay">
+  <div class="medal">Game Set</div>
+  <h2 id="winnerText">プレイヤー1の勝ち</h2>
+  <div class="final" id="finalTotal">合計 30</div>
+  <button class="again-btn" id="againBtn">もう一度あそぶ</button>
+</div>
+
+<script>
+(function(){
+  const GOAL = 30;
+  let total = 0;
+  let current = 1;              // 1 or 2
+  let lastPicked = {1:null, 2:null};
+  let over = false;
+  const historyLog = [];
+
+  const els = {
+    d100: document.getElementById('d100'),
+    d10: document.getElementById('d10'),
+    d1: document.getElementById('d1'),
+    railFill: document.getElementById('railFill'),
+    turnBanner: document.getElementById('turnBanner'),
+    panel1: document.getElementById('panel1'),
+    panel2: document.getElementById('panel2'),
+    note1: document.getElementById('note1'),
+    note2: document.getElementById('note2'),
+    history: document.getElementById('history'),
+    overlay: document.getElementById('overlay'),
+    winnerText: document.getElementById('winnerText'),
+    finalTotal: document.getElementById('finalTotal'),
+    counterStage: document.getElementById('counterStage'),
+  };
+
+  function renderDigits(){
+    const s = String(total).padStart(2,'0');
+    if(total >= 100){
+      els.d100.textContent = String(total)[0];
+    } else {
+      els.d100.innerHTML = '&nbsp;';
+    }
+    const two = String(total % 100).padStart(2,'0');
+    els.d10.textContent = total < 10 ? '0' : two[0];
+    els.d1.textContent = two[1];
+    els.counterStage.querySelectorAll('.digit').forEach(d=>{
+      d.classList.add('flip');
+      setTimeout(()=>d.classList.remove('flip'), 250);
+    });
+  }
+
+  function renderRail(){
+    const pct = Math.min(100, (total/GOAL)*100);
+    els.railFill.style.width = pct + '%';
+  }
+
+  function renderTurn(){
+    els.turnBanner.className = 'turn-banner p' + current;
+    els.turnBanner.innerHTML = '<b>プレイヤー' + current + '</b> の番です';
+    els.panel1.classList.toggle('active', current === 1 && !over);
+    els.panel2.classList.toggle('active', current === 2 && !over);
+  }
+
+  function renderNotes(){
+    els.note1.textContent = '前回選択：' + (lastPicked[1] ?? 'なし');
+    els.note2.textContent = '前回選択：' + (lastPicked[2] ?? 'なし');
+  }
+
+  function renderButtons(){
+    document.querySelectorAll('.num-btn').forEach(btn=>{
+      const p = Number(btn.dataset.player);
+      const n = Number(btn.dataset.num);
+      const isThisTurn = (p === current) && !over;
+      const forbidden = lastPicked[p] === n;
+      btn.disabled = !isThisTurn || forbidden;
+    });
+  }
+
+  function renderHistory(){
+    els.history.innerHTML = historyLog.slice(-8).map(h=>
+      '<span class="chip p'+h.player+'">P'+h.player+' +'+h.num+'</span>'
+    ).join('');
+  }
+
+  function pick(player, num){
+    if(over) return;
+    if(player !== current) return;
+    if(lastPicked[player] === num) return;
+
+    total += num;
+    lastPicked[player] = num;
+    historyLog.push({player, num});
+
+    renderDigits();
+    renderRail();
+    renderHistory();
+    renderNotes();
+
+    if(total >= GOAL){
+      over = true;
+      showWin(player);
+      renderButtons();
+      return;
+    }
+
+    current = current === 1 ? 2 : 1;
+    renderTurn();
+    renderButtons();
+  }
+
+  function showWin(player){
+    els.winnerText.textContent = 'プレイヤー' + player + 'の勝ち';
+    els.winnerText.className = 'p' + player;
+    els.finalTotal.textContent = '合計 ' + total;
+    els.overlay.classList.add('show');
+    els.turnBanner.innerHTML = '<b>勝者：プレイヤー' + player + '</b>';
+  }
+
+  function reset(){
+    total = 0;
+    current = 1;
+    lastPicked = {1:null, 2:null};
+    over = false;
+    historyLog.length = 0;
+    els.overlay.classList.remove('show');
+    renderDigits();
+    renderRail();
+    renderTurn();
+    renderNotes();
+    renderButtons();
+    renderHistory();
+  }
+
+  document.querySelectorAll('.num-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      pick(Number(btn.dataset.player), Number(btn.dataset.num));
+    });
+  });
+  document.getElementById('againBtn').addEventListener('click', reset);
+
+  reset();
+})();
+</script>
+
+</body>
+</html>
